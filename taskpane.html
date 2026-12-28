@@ -105,18 +105,20 @@ async function loadSources() {
       await context.sync();
       const result = [];
       for (const table of tables.items) {
-        table.load("name,showHeaders");
-        table.getHeaderRowRange().load("values");
-        table.worksheet.load("name");
-        result.push({ table, name: table.name });
+        table.load("name");
+        const headerRange = table.getHeaderRowRange();
+        const worksheet = table.worksheet;
+        headerRange.load("values");
+        worksheet.load("name");
+        result.push({ table, headerRange, worksheet });
       }
       await context.sync();
       return result.map((item) => ({
         kind: "table",
-        key: item.name,
-        name: item.name,
-        sheet: item.table.worksheet.name,
-        headers: item.table.getHeaderRowRange().values[0].map((v) => String(v ?? "").trim())
+        key: item.table.name,
+        name: item.table.name,
+        sheet: item.worksheet.name,
+        headers: item.headerRange.values[0].map((v) => String(v ?? "").trim())
       }));
     });
     const select = byId("source");
