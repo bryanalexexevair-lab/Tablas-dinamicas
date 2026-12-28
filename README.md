@@ -10,11 +10,11 @@ Prototipo inicial. La creación, actualización y persistencia de objetos se hac
 
 1. Sube el contenido de esta carpeta a un repositorio de GitHub.
 2. En GitHub, activa **Settings → Pages** y publica desde la rama/carpeta que contiene `manifest.xml`.
-3. Espera a que GitHub Pages publique el sitio HTTPS. El inicio debe cargar `taskpane.html`.
-4. Abre `manifest.xml` y reemplaza todas las apariciones de `YOUR_GITHUB_USERNAME` y `YOUR_REPOSITORY` por los valores reales de tu cuenta y repositorio. Sube el manifiesto actualizado.
-5. En Excel Online, ve a **Insertar → Complementos → Mis complementos → Cargar mi complemento** y selecciona `manifest.xml`.
+3. En **Settings → Pages**, publica desde la rama principal y carpeta raíz. Espera a que GitHub Pages despliegue el sitio.
+4. Abre `https://bryanalexexevair-lab.github.io/Tablas-dinamicas/taskpane.html`. Si aparece el panel, los archivos del complemento están alojados correctamente.
+5. En Excel Online, ve a **Insertar → Complementos → Mis complementos → Cargar mi complemento** y selecciona el `manifest.xml` actualizado de este paquete.
 
-El manifiesto es XML de tipo Office Add-in. Para cambiar la URL de alojamiento después de publicarlo, actualiza los `resid` de URL del manifiesto y vuelve a cargarlo.
+El manifiesto ya está configurado para `bryanalexexevair-lab/Tablas-dinamicas`. Si renombras el repositorio, actualiza las URL del manifiesto y vuelve a cargarlo.
 
 ## Uso
 
