@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>0b817d72-7ff0-4e72-992f-23a28a72de22</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>ChatCenter</ProviderName>
+  <DefaultLocale>es-GT</DefaultLocale>
+  <DisplayName DefaultValue="ChatCenter Report Builder"/>
+  <Description DefaultValue="Crea tablas dinámicas, gráficos y segmentaciones nativas desde tus datos de Excel."/>
+  <IconUrl DefaultValue="https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPOSITORY/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPOSITORY/assets/icon-80.png"/>
+  <SupportUrl DefaultValue="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPOSITORY"/>
+  <AppDomains>
+    <AppDomain>https://YOUR_GITHUB_USERNAME.github.io</AppDomain>
+  </AppDomains>
+  <Hosts><Host Name="Workbook"/></Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPOSITORY/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="ChatCenter.Group">
+                <Label resid="Group.Label"/>
+                <Control xsi:type="Button" id="ChatCenter.OpenPane">
+                  <Label resid="OpenPane.Label"/>
+                  <Supertip><Title resid="OpenPane.Label"/><Description resid="OpenPane.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>ChatCenterPane</TaskpaneId><SourceLocation resid="Taskpane.Url"/></Action>
+                </Control>
+                <Control xsi:type="Button" id="ChatCenter.Refresh">
+                  <Label resid="Refresh.Label"/>
+                  <Supertip><Title resid="Refresh.Label"/><Description resid="Refresh.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>refreshReports</FunctionName></Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPOSITORY/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPOSITORY/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPOSITORY/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Commands.Url" DefaultValue="https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPOSITORY/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPOSITORY/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Group.Label" DefaultValue="ChatCenter"/>
+        <bt:String id="OpenPane.Label" DefaultValue="Constructor"/>
+        <bt:String id="Refresh.Label" DefaultValue="Actualizar reportes"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="OpenPane.Tip" DefaultValue="Crear tablas dinámicas y gráficos desde los datos del libro."/>
+        <bt:String id="Refresh.Tip" DefaultValue="Actualizar todas las tablas dinámicas del libro. Funciona con el panel cerrado."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

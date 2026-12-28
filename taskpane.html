@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ChatCenter Report Builder</title>
+  <link rel="stylesheet" href="src/taskpane.css">
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script defer src="src/taskpane.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">CHATCENTER</div>
+      <h1>Constructor de reportes</h1>
+      <p class="intro">Crea reportes nativos en este libro. Los gráficos y filtros quedan guardados al cerrar el panel.</p>
+    </header>
+
+    <section class="card">
+      <div class="section-title"><span class="step">1</span><h2>Fuente de datos</h2></div>
+      <label for="source">Tabla del libro</label>
+      <div class="row">
+        <select id="source"><option value="">Buscando tablas…</option></select>
+        <button id="reloadSources" class="icon-button" title="Actualizar fuentes" aria-label="Actualizar fuentes">↻</button>
+      </div>
+      <button id="makeTable" class="secondary full">Convertir la selección en tabla fuente</button>
+      <p class="hint">Selecciona el rango completo, incluida la fila de encabezados. La tabla se crea en el lugar de los datos.</p>
+      <div id="sourceInfo" class="source-info"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-title"><span class="step">2</span><h2>Arma la tabla dinámica</h2></div>
+      <div class="field-grid">
+        <div><label for="rows">Filas</label><select id="rows" multiple size="5"></select></div>
+        <div><label for="columns">Columnas</label><select id="columns" multiple size="5"></select></div>
+        <div><label for="values">Valores</label><select id="values" multiple size="5"></select></div>
+        <div><label for="filters">Filtros de reporte</label><select id="filters" multiple size="5"></select></div>
+      </div>
+      <p class="hint">Puedes marcar varios campos con Ctrl o Cmd. Para contar registros, selecciona un campo con datos y usa “Conteo”.</p>
+      <div class="inline-fields">
+        <div><label for="aggregation">Resumir valores por</label><select id="aggregation"><option value="Count">Conteo</option><option value="Sum">Suma</option><option value="Average">Promedio</option><option value="Max">Máximo</option><option value="Min">Mínimo</option></select></div>
+        <div><label for="chartType">Gráfico</label><select id="chartType"><option value="ColumnClustered">Columnas</option><option value="Line">Líneas</option><option value="Pie">Circular</option><option value="BarClustered">Barras</option></select></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-title"><span class="step">3</span><h2>Filtro visual</h2></div>
+      <label for="slicer">Crear segmentación para</label>
+      <select id="slicer"><option value="">Sin segmentación</option></select>
+      <p class="hint">La segmentación será un control nativo de Excel y filtrará la tabla dinámica del nuevo reporte.</p>
+      <button id="createReport" class="primary full">Crear reporte</button>
+      <button id="refresh" class="secondary full">Actualizar tablas dinámicas ahora</button>
+      <div id="status" role="status" aria-live="polite"></div>
+    </section>
+    <footer>La fuente se mantiene en el libro. Este complemento no envía tus datos a un servidor.</footer>
+  </main>
+</body>
+</html>
