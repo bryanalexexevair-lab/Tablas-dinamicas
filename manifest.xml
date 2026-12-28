@@ -5,13 +5,13 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>0b817d72-7ff0-4e72-992f-23a28a72de22</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.0.0.2</Version>
   <ProviderName>ChatCenter</ProviderName>
   <DefaultLocale>es-GT</DefaultLocale>
   <DisplayName DefaultValue="ChatCenter Report Builder"/>
   <Description DefaultValue="Crea tablas dinámicas, gráficos y segmentaciones nativas desde tus datos de Excel."/>
-  <IconUrl DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/assets/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/assets/icon-80.png"/>
+  <IconUrl DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/icon-80.png"/>
   <SupportUrl DefaultValue="https://github.com/bryanalexexevair-lab/Tablas-dinamicas"/>
   <AppDomains>
     <AppDomain>https://bryanalexexevair-lab.github.io</AppDomain>
@@ -30,6 +30,7 @@
             <OfficeTab id="TabHome">
               <Group id="ChatCenter.Group">
                 <Label resid="Group.Label"/>
+                <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
                 <Control xsi:type="Button" id="ChatCenter.OpenPane">
                   <Label resid="OpenPane.Label"/>
                   <Supertip><Title resid="OpenPane.Label"/><Description resid="OpenPane.Tip"/></Supertip>
@@ -50,9 +51,9 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16" DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/assets/icon-16.png"/>
-        <bt:Image id="Icon.32" DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/assets/icon-32.png"/>
-        <bt:Image id="Icon.80" DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/assets/icon-80.png"/>
+        <bt:Image id="Icon.16" DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Commands.Url" DefaultValue="https://bryanalexexevair-lab.github.io/Tablas-dinamicas/commands.html"/>
@@ -70,4 +71,5 @@
     </Resources>
   </VersionOverrides>
 </OfficeApp>
+
 
