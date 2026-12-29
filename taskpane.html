@@ -53,6 +53,11 @@
         <div><label for="aggregation">Resumir valores por</label><select id="aggregation"><option value="Count">Conteo</option><option value="Sum">Suma</option><option value="Average">Promedio</option><option value="Max">Máximo</option><option value="Min">Mínimo</option></select></div>
         <div><label for="chartType">Gráfico</label><select id="chartType"><option value="ColumnClustered">Columnas</option><option value="Line">Líneas</option><option value="Pie">Circular</option><option value="BarClustered">Barras</option></select></div>
       </div>
+      <div class="inline-fields">
+        <div><label for="destinationMode">Ubicación</label><select id="destinationMode"><option value="same">Misma hoja de origen</option><option value="new">Hoja nueva</option></select></div>
+        <div><label for="destinationCell">Celda inicial del reporte</label><input id="destinationCell" type="text" value="L2" placeholder="L2" aria-label="Celda inicial del reporte"></div>
+      </div>
+      <p class="hint">En la misma hoja, elige una celda vacía fuera de los datos. Desprotege esa hoja antes de crear el reporte.</p>
     </section>
 
     <section class="card">
@@ -281,6 +286,8 @@ async function createReport() {
   const valueFields = selectedValues("values");
   const filterFields = selectedValues("filters");
   const slicerField = byId("slicer").value;
+  const destinationMode = byId("destinationMode").value;
+  const destinationCell = byId("destinationCell").value.trim() || (destinationMode === "same" ? "L2" : "A3");
   if (!sourceName) return setStatus("Elige una tabla existente o define un rango directo de una hoja.", true);
   if (!rowFields.length && !columnFields.length) return setStatus("Agrega al menos un campo a Filas o Columnas.", true);
   if (!valueFields.length) return setStatus("Agrega al menos un campo a Valores.", true);
@@ -288,25 +295,34 @@ async function createReport() {
   if (new Set(assigned).size !== assigned.length) return setStatus("Cada campo puede ocupar una sola zona de la tabla dinámica.", true);
   setStatus("Creando tabla dinámica y gráfico…");
   try {
-    const reportName = await Excel.run(async (context) => {
-      const source = sourceName.kind === "table"
-        ? context.workbook.tables.getItem(sourceName.key)
-        : context.workbook.worksheets.getItem(sourceName.sheetName).getRange(sourceName.address);
-      const worksheets = context.workbook.worksheets;
-      worksheets.load("items/name");
+    const result = await Excel.run(async (context) => {
+      let source;
+      let sourceSheet;
+      if (sourceName.kind === "table") {
+        source = context.workbook.tables.getItem(sourceName.key);
+        sourceSheet = source.getRange().worksheet;
+      } else {
+        sourceSheet = context.workbook.worksheets.getItem(sourceName.sheetName);
+        source = sourceSheet.getRange(sourceName.address);
+      }
+      sourceSheet.load("name");
       await context.sync();
-      const existing = new Set(worksheets.items.map((sheet) => sheet.name.toLowerCase()));
-      let sheetName = "Reporte";
-      let index = 2;
-      while (existing.has(sheetName.toLowerCase())) sheetName = `Reporte ${index++}`;
-      const sheet = worksheets.add(sheetName);
-      sheet.showGridlines = false;
-      const title = sheet.getRange("A1");
-      title.values = [["Reporte dinámico"]];
-      title.format.font.bold = true;
-      title.format.font.size = 16;
+
+      let sheet = sourceSheet;
+      if (destinationMode === "new") {
+        const worksheets = context.workbook.worksheets;
+        worksheets.load("items/name");
+        await context.sync();
+        const existing = new Set(worksheets.items.map((item) => item.name.toLowerCase()));
+        let newName = "Reporte";
+        let index = 2;
+        while (existing.has(newName.toLowerCase())) newName = `Reporte ${index++}`;
+        sheet = worksheets.add(newName);
+        sheet.showGridlines = false;
+      }
+
       const pivotName = safeId(`CCPivot_${Date.now()}`);
-      const pivot = sheet.pivotTables.add(pivotName, source, "A3");
+      const pivot = sheet.pivotTables.add(pivotName, source, destinationCell);
       for (const field of rowFields) pivot.rowHierarchies.add(pivot.hierarchies.getItem(field));
       for (const field of columnFields) pivot.columnHierarchies.add(pivot.hierarchies.getItem(field));
       for (const field of filterFields) pivot.filterHierarchies.add(pivot.hierarchies.getItem(field));
@@ -318,25 +334,32 @@ async function createReport() {
       if (slicerField) sheet.slicers.add(pivot, slicerField);
       pivot.refreshOnOpen = true;
       await context.sync();
-      const pivotRange = pivot.getLayout().getRange();
+
+      const pivotRange = pivot.layout.getRange();
       pivotRange.load("address");
       await context.sync();
       const chart = sheet.charts.add(byId("chartType").value, pivotRange, Excel.ChartSeriesBy.columns);
       chart.title.text = "Reporte dinámico";
       chart.name = safeId(`CCChart_${Date.now()}`);
-      chart.setPosition("J3", "R20");
+      const chartStart = sheet.getRange(destinationCell).getOffsetRange(0, 10);
+      const chartEnd = chartStart.getResizedRange(17, 8);
+      chart.setPosition(chartStart, chartEnd);
       chart.legend.position = "right";
       chart.title.visible = true;
       await context.sync();
       sheet.activate();
-      return sheetName;
+      return { sheetName: sheet.name, address: pivotRange.address };
     });
-    setStatus(`Listo: “${reportName}” contiene una tabla dinámica y un gráfico nativos. Usa la segmentación para filtrar.`);
+    setStatus(`Listo: tabla dinámica creada en “${result.sheetName}”, desde ${result.address}, con su gráfico y segmentación.`);
   } catch (error) {
-    setStatus(error.message || String(error), true);
+    const message = error.message || String(error);
+    if (/protect|proteg|permission|permiso/i.test(message)) {
+      setStatus("Excel no permite escribir en la hoja protegida. Desprotégela y vuelve a crear el reporte.", true);
+    } else {
+      setStatus(message, true);
+    }
   }
 }
-
 async function refreshPivots() {
   setStatus("Actualizando tablas dinámicas…");
   try {
@@ -355,5 +378,7 @@ async function refreshPivots() {
 </script>
 </body>
 </html>
+
+
 
 
