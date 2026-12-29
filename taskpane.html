@@ -115,7 +115,7 @@ async function loadSources() {
       tables.load("items/name");
       const worksheets = context.workbook.worksheets;
       worksheets.load("items/name");
-      const activeSheet = context.workbook.getActiveWorksheet();
+      const activeSheet = context.workbook.worksheets.getActiveWorksheet();
       activeSheet.load("name");
       await context.sync();
       const result = [];
@@ -355,4 +355,5 @@ async function refreshPivots() {
 </script>
 </body>
 </html>
+
 
