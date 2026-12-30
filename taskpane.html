@@ -88,6 +88,11 @@
       <label for="userValueHeader" style="margin-top:12px">Encabezado de salida para el resultado</label>
       <input id="userValueHeader" type="text" value="PRODUCTIVIDAD">
       <p class="hint">Usa como origen la tabla base original. El reporte nuevo se crea en una hoja aparte con segmentaciones para usuario y día; la fuente auxiliar queda oculta y el reporte diario existente no se modifica.</p>
+      <div class="inline-fields">
+        <div><label for="userDestinationMode">Ubicación del nuevo reporte</label><select id="userDestinationMode"><option value="same">Misma hoja de origen</option><option value="new">Hoja nueva</option></select></div>
+        <div><label for="userDestinationCell">Celda inicial</label><input id="userDestinationCell" type="text" placeholder="Ejemplo: AW45"></div>
+      </div>
+      <p class="hint">Si eliges la misma hoja, indica una celda vacía que no se cruce con la tabla dinámica anterior ni con los datos. La tabla dinámica existente no se reemplaza.</p>
       <button id="createUserReport" class="primary full">Crear reporte por usuario y día</button>
     </section>
     <footer>La fuente se mantiene en el libro. Este complemento no envía tus datos a un servidor.</footer>
@@ -438,6 +443,8 @@ async function createUserReport() {
   const dayHeader = byId("userDayHeader").value.trim();
   const userHeader = byId("userNameHeader").value.trim();
   const valueHeader = byId("userValueHeader").value.trim();
+  const destinationMode = byId("userDestinationMode").value;
+  const requestedDestination = byId("userDestinationCell").value.trim();
   if (!sourceInfo) return setStatus("Primero elige una tabla existente o carga un rango de origen.", true);
   if (!daySourceHeader) return setStatus("Elige el campo que contiene los días; en tu tabla actual es MES.", true);
   if (!userSourceHeaders.length) return setStatus("Selecciona las columnas que contienen los usuarios.", true);
@@ -446,16 +453,22 @@ async function createUserReport() {
     return setStatus("Los encabezados de salida deben ser distintos.", true);
   }
   if (typeSourceHeader && !typeValue) return setStatus("Escribe el valor que identifica las filas diarias o elige (sin filtro).", true);
+  if (destinationMode === "same" && !requestedDestination) return setStatus("Escribe una celda vacía de la hoja de origen, por ejemplo AW45.", true);
+  if (destinationMode === "same" && !/^\$?[A-Za-z]{1,3}\$?\d+$/.test(requestedDestination)) return setStatus("La celda inicial debe ser una sola dirección, por ejemplo AW45.", true);
   setStatus("Preparando filas de usuario y día…");
   try {
     const result = await Excel.run(async (context) => {
       let sourceRange;
+      let sourceSheet;
       if (sourceInfo.kind === "table") {
         sourceRange = context.workbook.tables.getItem(sourceInfo.key).getRange();
+        sourceSheet = sourceRange.worksheet;
       } else {
-        sourceRange = context.workbook.worksheets.getItem(sourceInfo.sheetName).getRange(sourceInfo.address);
+        sourceSheet = context.workbook.worksheets.getItem(sourceInfo.sheetName);
+        sourceRange = sourceSheet.getRange(sourceInfo.address);
       }
       sourceRange.load("values");
+      sourceSheet.load("name");
       await context.sync();
       const sourceValues = sourceRange.values;
       if (!sourceValues || sourceValues.length < 2) throw new Error("La fuente no contiene filas de datos.");
@@ -491,7 +504,6 @@ async function createUserReport() {
       await context.sync();
       const timestamp = Date.now();
       const helperName = uniqueSheetName(sheets.items.map((sheet) => sheet.name), `CC_BaseUsuarios_${timestamp}`);
-      const reportName = uniqueSheetName([...sheets.items.map((sheet) => sheet.name), helperName], `ReporteUsuarios_${timestamp}`);
       const helperSheet = sheets.add(helperName);
       const helperRange = helperSheet.getRangeByIndexes(0, 0, output.length, 3);
       helperRange.values = output;
@@ -500,13 +512,28 @@ async function createUserReport() {
       helperTable.name = tableName;
       helperSheet.visibility = Excel.SheetVisibility.hidden;
 
-      const reportSheet = sheets.add(reportName);
-      reportSheet.showGridlines = false;
-      const title = reportSheet.getRange("A1");
-      title.values = [[`Productividad por usuario y ${dayHeader.toLocaleLowerCase()}`]];
-      title.format.font.bold = true;
-      title.format.font.size = 16;
-      const pivot = reportSheet.pivotTables.add(safeId(`CCPivotUsuarios_${timestamp}`), helperTable, "A3");
+      let reportSheet;
+      let reportName;
+      let destinationCell;
+      if (destinationMode === "same") {
+        reportSheet = sourceSheet;
+        reportName = sourceSheet.name;
+        destinationCell = requestedDestination;
+        const destination = reportSheet.getRange(destinationCell);
+        destination.load("rowCount,columnCount");
+        await context.sync();
+        if (destination.rowCount !== 1 || destination.columnCount !== 1) throw new Error("La celda inicial debe ser una sola celda, por ejemplo AW45.");
+      } else {
+        reportName = uniqueSheetName([...sheets.items.map((sheet) => sheet.name), helperName], `ReporteUsuarios_${timestamp}`);
+        reportSheet = sheets.add(reportName);
+        reportSheet.showGridlines = false;
+        destinationCell = "A3";
+        const title = reportSheet.getRange("A1");
+        title.values = [[`Productividad por usuario y ${dayHeader.toLocaleLowerCase()}`]];
+        title.format.font.bold = true;
+        title.format.font.size = 16;
+      }
+      const pivot = reportSheet.pivotTables.add(safeId(`CCPivotUsuarios_${timestamp}`), helperTable, destinationCell);
       pivot.rowHierarchies.add(pivot.hierarchies.getItem(dayHeader));
       pivot.columnHierarchies.add(pivot.hierarchies.getItem(userHeader));
       const data = pivot.dataHierarchies.add(pivot.hierarchies.getItem(valueHeader));
@@ -522,14 +549,17 @@ async function createUserReport() {
       const chart = reportSheet.charts.add("ColumnClustered", pivotRange, Excel.ChartSeriesBy.columns);
       chart.title.text = "Productividad por usuario y día";
       chart.name = safeId(`CCChartUsuarios_${timestamp}`);
-      chart.setPosition("J3", "R20");
+      const chartStart = reportSheet.getRange(destinationCell).getOffsetRange(0, 10);
+      const chartEnd = chartStart.getResizedRange(17, 8);
+      chart.setPosition(chartStart, chartEnd);
       chart.legend.position = "right";
       chart.title.visible = true;
       await context.sync();
       reportSheet.activate();
-      return { reportName, helperName, rows: output.length - 1, address: pivotRange.address };
+      return { reportName, helperName, rows: output.length - 1, address: pivotRange.address, destinationMode };
     });
-    setStatus(`Listo: “${result.reportName}” tiene segmentaciones de usuario y día; ${result.rows} registros preparados. La tabla dinámica diaria anterior permanece intacta.`);
+    const locationMessage = result.destinationMode === "same" ? `en la hoja existente “${result.reportName}”` : `en “${result.reportName}”`;
+    setStatus(`Listo: ${locationMessage}, con segmentaciones de usuario y día; ${result.rows} registros preparados. La tabla dinámica anterior permanece intacta.`);
   } catch (error) {
     setStatus(error.message || String(error), true);
   }
@@ -552,6 +582,8 @@ async function refreshPivots() {
 </script>
 </body>
 </html>
+
+
 
 
 
