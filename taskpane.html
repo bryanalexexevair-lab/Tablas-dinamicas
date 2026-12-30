@@ -69,6 +69,27 @@
       <button id="refresh" class="secondary full">Actualizar tablas dinámicas ahora</button>
       
     </section>
+    <section class="card">
+      <div class="section-title"><span class="step">4</span><h2>Reporte con segmentación de usuario</h2></div>
+      <p class="hint">Crea una segunda fuente normalizada desde la tabla elegida. El reporte diario existente queda intacto.</p>
+      <div class="inline-fields">
+        <div><label for="userDayField">Campo que contiene el día</label><select id="userDayField"><option value="">Selecciona primero la fuente</option></select></div>
+        <div><label for="userTypeField">Campo para limitar filas diarias</label><select id="userTypeField"><option value="">(sin filtro)</option></select></div>
+      </div>
+      <label for="userTypeValue" style="margin-top:12px">Valor que identifica la productividad diaria</label>
+      <input id="userTypeValue" type="text" value="PRODUCTIVIDAD DIARIA" aria-label="Valor que identifica la productividad diaria">
+      <label for="userColumns" style="margin-top:12px">Columnas de usuarios que se convertirán en filas</label>
+      <select id="userColumns" multiple size="5"></select>
+      <p class="hint">Selecciona los encabezados de personas, por ejemplo B. SALGADO, ISMAEL, XOCHITL, B. SAMUEL y BACKUP.</p>
+      <div class="inline-fields">
+        <div><label for="userDayHeader">Encabezado de salida para día</label><input id="userDayHeader" type="text" value="DIA"></div>
+        <div><label for="userNameHeader">Encabezado de salida para usuario</label><input id="userNameHeader" type="text" value="USUARIO"></div>
+      </div>
+      <label for="userValueHeader" style="margin-top:12px">Encabezado de salida para el resultado</label>
+      <input id="userValueHeader" type="text" value="PRODUCTIVIDAD">
+      <p class="hint">Usa como origen la tabla base original. El reporte nuevo se crea en una hoja aparte con segmentaciones para usuario y día; la fuente auxiliar queda oculta y el reporte diario existente no se modifica.</p>
+      <button id="createUserReport" class="primary full">Crear reporte por usuario y día</button>
+    </section>
     <footer>La fuente se mantiene en el libro. Este complemento no envía tus datos a un servidor.</footer>
   </main>
 <script>
@@ -92,6 +113,7 @@ Office.onReady((info) => {
   byId("useSheetRange").addEventListener("click", useSheetRange);
   byId("useSelectedRange").addEventListener("click", useSelectedRange);
   byId("createReport").addEventListener("click", createReport);
+  byId("createUserReport").addEventListener("click", createUserReport);
   byId("refresh").addEventListener("click", refreshPivots);
   loadSources();
 });
@@ -169,6 +191,9 @@ async function loadSources() {
 function clearFields() {
   for (const id of ["rows", "columns", "values", "filters", "slicer"]) byId(id).replaceChildren();
   byId("slicer").add(new Option("Sin segmentación", ""));
+  byId("userDayField").replaceChildren(new Option("Selecciona primero la fuente", ""));
+  byId("userTypeField").replaceChildren(new Option("(sin filtro)", ""));
+  byId("userColumns").replaceChildren();
 }
 
 async function loadFields() {
@@ -181,8 +206,30 @@ async function loadFields() {
   byId("slicer").add(new Option("Sin segmentación", ""));
   for (const header of source.headers) byId("slicer").add(new Option(header, header));
   setSourceInfo(`Fuente: ${source.name}. ${source.headers.length} campos.`);
+  populateUserBuilder(source.headers);
 }
 
+function populateUserBuilder(headers) {
+  const daySelect = byId("userDayField");
+  const typeSelect = byId("userTypeField");
+  const userSelect = byId("userColumns");
+  daySelect.replaceChildren();
+  typeSelect.replaceChildren(new Option("(sin filtro)", ""));
+  userSelect.replaceChildren();
+  for (const header of headers) {
+    daySelect.add(new Option(header, header));
+    typeSelect.add(new Option(header, header));
+    userSelect.add(new Option(header, header));
+  }
+  const dayMatch = headers.find((header) => ["MES", "DIA", "DÍA"].includes(header.toLocaleUpperCase()));
+  const typeMatch = headers.find((header) => header.toLocaleUpperCase() === "TIPO");
+  if (dayMatch) daySelect.value = dayMatch;
+  if (typeMatch) typeSelect.value = typeMatch;
+  const nonUserHeaders = new Set(["TIPO", "MES", "DIA", "DÍA", "FECHA", "CANTIDAD DEL MES", "TOTAL PRODUCTIVIDAD"]);
+  for (const option of userSelect.options) {
+    if (!nonUserHeaders.has(option.value.trim().toLocaleUpperCase())) option.selected = true;
+  }
+}
 async function selectTableSource() {
   const source = sources.find((item) => item.key === byId("source").value);
   selectedSource = source || null;
@@ -360,6 +407,133 @@ async function createReport() {
     }
   }
 }
+function numberValue(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  if (/^[–—-]$/.test(text)) return 0;
+  const normalized = text.replace(/,/g, "");
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function uniqueSheetName(names, base) {
+  const existing = new Set(names.map((name) => name.toLocaleLowerCase()));
+  let candidate = base.slice(0, 31);
+  let index = 2;
+  while (existing.has(candidate.toLocaleLowerCase())) {
+    const suffix = `_${index++}`;
+    candidate = `${base.slice(0, 31 - suffix.length)}${suffix}`;
+  }
+  return candidate;
+}
+
+async function createUserReport() {
+  const sourceInfo = selectedSource;
+  const daySourceHeader = byId("userDayField").value;
+  const typeSourceHeader = byId("userTypeField").value;
+  const typeValue = byId("userTypeValue").value.trim();
+  const userSourceHeaders = selectedValues("userColumns");
+  const dayHeader = byId("userDayHeader").value.trim();
+  const userHeader = byId("userNameHeader").value.trim();
+  const valueHeader = byId("userValueHeader").value.trim();
+  if (!sourceInfo) return setStatus("Primero elige una tabla existente o carga un rango de origen.", true);
+  if (!daySourceHeader) return setStatus("Elige el campo que contiene los días; en tu tabla actual es MES.", true);
+  if (!userSourceHeaders.length) return setStatus("Selecciona las columnas que contienen los usuarios.", true);
+  if (!dayHeader || !userHeader || !valueHeader) return setStatus("Completa los tres encabezados de salida.", true);
+  if (new Set([dayHeader, userHeader, valueHeader].map((v) => v.toLocaleLowerCase())).size !== 3) {
+    return setStatus("Los encabezados de salida deben ser distintos.", true);
+  }
+  if (typeSourceHeader && !typeValue) return setStatus("Escribe el valor que identifica las filas diarias o elige (sin filtro).", true);
+  setStatus("Preparando filas de usuario y día…");
+  try {
+    const result = await Excel.run(async (context) => {
+      let sourceRange;
+      if (sourceInfo.kind === "table") {
+        sourceRange = context.workbook.tables.getItem(sourceInfo.key).getRange();
+      } else {
+        sourceRange = context.workbook.worksheets.getItem(sourceInfo.sheetName).getRange(sourceInfo.address);
+      }
+      sourceRange.load("values");
+      await context.sync();
+      const sourceValues = sourceRange.values;
+      if (!sourceValues || sourceValues.length < 2) throw new Error("La fuente no contiene filas de datos.");
+      const headers = sourceValues[0].map((value) => String(value ?? "").trim());
+      const dayIndex = headers.findIndex((header) => header.toLocaleLowerCase() === daySourceHeader.toLocaleLowerCase());
+      const typeIndex = typeSourceHeader
+        ? headers.findIndex((header) => header.toLocaleLowerCase() === typeSourceHeader.toLocaleLowerCase())
+        : -1;
+      const userIndexes = userSourceHeaders.map((header) => headers.findIndex((item) => item.toLocaleLowerCase() === header.toLocaleLowerCase()));
+      if (dayIndex < 0) throw new Error(`No encontré el campo de día “${daySourceHeader}” en la fuente.`);
+      if (typeSourceHeader && typeIndex < 0) throw new Error(`No encontré el campo de tipo “${typeSourceHeader}” en la fuente.`);
+      if (userIndexes.some((index) => index < 0)) throw new Error("Una columna de usuario ya no está en la fuente. Vuelve a cargarla.");
+
+      const output = [[dayHeader, userHeader, valueHeader]];
+      const expectedType = typeValue.toLocaleUpperCase();
+      for (let rowIndex = 1; rowIndex < sourceValues.length; rowIndex++) {
+        const row = sourceValues[rowIndex];
+        const day = row[dayIndex];
+        if (day === null || day === undefined || String(day).trim() === "") continue;
+        if (typeIndex >= 0 && String(row[typeIndex] ?? "").trim().toLocaleUpperCase() !== expectedType) continue;
+        for (let index = 0; index < userIndexes.length; index++) {
+          const numeric = numberValue(row[userIndexes[index]]);
+          if (numeric === null) continue;
+          output.push([day, userSourceHeaders[index], numeric]);
+        }
+      }
+      if (output.length === 1) throw new Error("No encontré filas de productividad diaria con números en las columnas seleccionadas.");
+
+      const sheets = context.workbook.worksheets;
+      sheets.load("items/name");
+      const tables = context.workbook.tables;
+      tables.load("items/name");
+      await context.sync();
+      const timestamp = Date.now();
+      const helperName = uniqueSheetName(sheets.items.map((sheet) => sheet.name), `CC_BaseUsuarios_${timestamp}`);
+      const reportName = uniqueSheetName([...sheets.items.map((sheet) => sheet.name), helperName], `ReporteUsuarios_${timestamp}`);
+      const helperSheet = sheets.add(helperName);
+      const helperRange = helperSheet.getRangeByIndexes(0, 0, output.length, 3);
+      helperRange.values = output;
+      const tableName = safeId(`CCDatosUsuarios_${timestamp}`);
+      const helperTable = context.workbook.tables.add(helperRange, true);
+      helperTable.name = tableName;
+      helperSheet.visibility = Excel.SheetVisibility.hidden;
+
+      const reportSheet = sheets.add(reportName);
+      reportSheet.showGridlines = false;
+      const title = reportSheet.getRange("A1");
+      title.values = [[`Productividad por usuario y ${dayHeader.toLocaleLowerCase()}`]];
+      title.format.font.bold = true;
+      title.format.font.size = 16;
+      const pivot = reportSheet.pivotTables.add(safeId(`CCPivotUsuarios_${timestamp}`), helperTable, "A3");
+      pivot.rowHierarchies.add(pivot.hierarchies.getItem(dayHeader));
+      pivot.columnHierarchies.add(pivot.hierarchies.getItem(userHeader));
+      const data = pivot.dataHierarchies.add(pivot.hierarchies.getItem(valueHeader));
+      data.summarizeBy = "Sum";
+      pivot.refreshOnOpen = true;
+      await context.sync();
+
+      reportSheet.slicers.add(pivot, userHeader);
+      reportSheet.slicers.add(pivot, dayHeader);
+      const pivotRange = pivot.layout.getRange();
+      pivotRange.load("address");
+      await context.sync();
+      const chart = reportSheet.charts.add("ColumnClustered", pivotRange, Excel.ChartSeriesBy.columns);
+      chart.title.text = "Productividad por usuario y día";
+      chart.name = safeId(`CCChartUsuarios_${timestamp}`);
+      chart.setPosition("J3", "R20");
+      chart.legend.position = "right";
+      chart.title.visible = true;
+      await context.sync();
+      reportSheet.activate();
+      return { reportName, helperName, rows: output.length - 1, address: pivotRange.address };
+    });
+    setStatus(`Listo: “${result.reportName}” tiene segmentaciones de usuario y día; ${result.rows} registros preparados. La tabla dinámica diaria anterior permanece intacta.`);
+  } catch (error) {
+    setStatus(error.message || String(error), true);
+  }
+}
 async function refreshPivots() {
   setStatus("Actualizando tablas dinámicas…");
   try {
@@ -378,6 +552,12 @@ async function refreshPivots() {
 </script>
 </body>
 </html>
+
+
+
+
+
+
 
 
 
