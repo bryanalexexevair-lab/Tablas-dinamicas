@@ -9,18 +9,55 @@ Office.onReady(() => {
 
 async function refreshReports(event) {
   try {
-    await Excel.run(async (context) => {
-      context.workbook.pivotTables.refreshAll();
+    const names = await Excel.run(async (context) => {
+      const pivots = context.workbook.pivotTables;
+      pivots.load("items/name");
       await context.sync();
+      return pivots.items.map((pivot) => pivot.name);
     });
+    for (const name of names) {
+      let source = "";
+      let inspected = false;
+      try {
+        source = await Excel.run(async (context) => {
+          const result = context.workbook.pivotTables.getItem(name).getDataSourceString();
+          await context.sync();
+          return String(result.value || "");
+        });
+        inspected = true;
+      } catch (error) {
+        source = "";
+      }
+      const external = /(?:\[[^\]]+\.(?:xlsx|xlsm|xlsb)\]|[A-Z]:\\)/i.test(source);
+      if (external) {
+        try {
+          await Excel.run(async (context) => {
+            context.workbook.pivotTables.getItem(name).refreshOnOpen = false;
+            await context.sync();
+          });
+        } catch (error) {
+          console.warn(`No se pudo desactivar la actualización automática de ${name}.`, error);
+        }
+        console.warn(`Se omitió ${name}: su origen apunta a otro archivo.`, source);
+        continue;
+      }
+      if (!inspected && !name.startsWith("CCPivotUsuarios_")) {
+        console.warn(`Se omitió ${name}: Excel no permitió comprobar el origen.`);
+        continue;
+      }
+      try {
+        await Excel.run(async (context) => {
+          context.workbook.pivotTables.getItem(name).refresh();
+          await context.sync();
+        });
+      } catch (error) {
+        console.error(`No se pudo actualizar ${name}.`, error);
+      }
+    }
   } catch (error) {
-    console.error("No se pudieron actualizar las tablas dinámicas", error);
+    console.error("No se pudieron revisar las tablas dinámicas.", error);
   } finally {
     event.completed();
   }
 }
-
 </script></head><body></body></html>
-
-
-

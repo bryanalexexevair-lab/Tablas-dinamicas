@@ -8,7 +8,7 @@ Esta variante pone todos los archivos en la raíz para subirlos juntos desde el 
 2. Selecciona los archivos de esta carpeta en una sola carga, reemplazando los archivos con el mismo nombre. Deben quedar juntos en la raíz: `manifest.xml`, `taskpane.html`, `commands.html`, `icon-16.png`, `icon-32.png`, `icon-80.png`, `index.html` y `README.md`.
 3. Confirma el commit y espera el despliegue de GitHub Pages desde la rama principal y carpeta raíz.
 4. Comprueba que carguen estas direcciones: `/taskpane.html`, `/icon-16.png`, `/icon-32.png` y `/icon-80.png` bajo `https://bryanalexexevair-lab.github.io/Tablas-dinamicas/`.
-5. En Excel, carga este `manifest.xml` actualizado (versión 1.0.0.10). Si ya está instalado, quita la copia anterior y vuelve a cargar el manifiesto nuevo.
+5. En Excel, carga este `manifest.xml` actualizado (versión 1.0.0.11). Si ya está instalado, quita la copia anterior y vuelve a cargar el manifiesto nuevo.
 
 El manifiesto apunta a íconos en la raíz. El panel incluye su CSS y JavaScript dentro de `taskpane.html`; el comando de actualización incluye su código dentro de `commands.html`. Así no depende de archivos dentro de carpetas `assets` ni `src`.
 
@@ -25,3 +25,7 @@ En el panel puedes elegir una tabla de Excel existente o indicar una hoja y un r
 Selecciona como fuente la tabla base original y carga el rango si aún no está seleccionado. En la sección **Reporte con segmentación de usuario**, confirma `MES` como campo de día, `TIPO` como filtro de filas y `PRODUCTIVIDAD DIARIA` como valor. Selecciona las columnas cuyos encabezados son usuarios y conserva o cambia los nombres de salida `DIA`, `USUARIO` y `PRODUCTIVIDAD`. El botón **Crear reporte por usuario y día** prepara una fuente auxiliar oculta y crea un segundo reporte con segmentaciones nativas de día y usuario. Puedes colocarlo en la misma hoja de origen indicando una celda inicial vacía, o mandarlo a una hoja nueva. No reemplaza las tablas dinámicas anteriores. Para reflejar cambios posteriores en la tabla base, vuelve a crear el reporte.
 
 
+
+## Actualización en otra computadora
+
+El comando de actualización revisa el origen de cada tabla dinámica por separado. Omite las que guardan una ruta a un archivo externo y evita que una falla de esa ruta detenga los reportes locales. Para actualizar una tabla que depende de `C:\Users\...` en otra PC, vuelve a crearla desde una tabla que esté dentro del libro actual o vuelve a vincular el archivo fuente en Excel. Los reportes por usuario usan una fuente auxiliar local oculta.

@@ -565,23 +565,75 @@ async function createUserReport() {
   }
 }
 async function refreshPivots() {
-  setStatus("Actualizando tablas dinámicas…");
+  setStatus("Revisando el origen de cada tabla dinámica…");
   try {
-    await Excel.run(async (context) => {
-      context.workbook.pivotTables.refreshAll();
+    const names = await Excel.run(async (context) => {
+      const pivots = context.workbook.pivotTables;
+      pivots.load("items/name");
       await context.sync();
+      return pivots.items.map((pivot) => pivot.name);
     });
-    setStatus("Tablas dinámicas actualizadas.");
+    let refreshed = 0;
+    let skippedExternal = 0;
+    let skippedUnknown = 0;
+    const failed = [];
+    for (const name of names) {
+      let source = "";
+      let sourceInspectionSucceeded = false;
+      try {
+        source = await Excel.run(async (context) => {
+          const pivot = context.workbook.pivotTables.getItem(name);
+          const sourceResult = pivot.getDataSourceString();
+          await context.sync();
+          return String(sourceResult.value || "");
+        });
+        sourceInspectionSucceeded = true;
+      } catch (error) {
+        source = "";
+      }
+      const external = /(?:\[[^\]]+\.(?:xlsx|xlsm|xlsb)\]|[A-Z]:\\)/i.test(source);
+      if (external) {
+        skippedExternal++;
+        try {
+          await Excel.run(async (context) => {
+            const pivot = context.workbook.pivotTables.getItem(name);
+            pivot.refreshOnOpen = false;
+            await context.sync();
+          });
+        } catch (error) {
+          // Excel versions without refreshOnOpen support can still skip this external source.
+        }
+        continue;
+      }
+      if (!sourceInspectionSucceeded && !name.startsWith("CCPivotUsuarios_")) {
+        skippedUnknown++;
+        continue;
+      }
+      try {
+        await Excel.run(async (context) => {
+          context.workbook.pivotTables.getItem(name).refresh();
+          await context.sync();
+        });
+        refreshed++;
+      } catch (error) {
+        failed.push(`${name}: ${error.message || String(error)}`);
+      }
+    }
+    const parts = [`${refreshed} actualizada(s)`];
+    if (skippedExternal) parts.push(`${skippedExternal} omitida(s) porque apuntan a un archivo externo`);
+    if (skippedUnknown) parts.push(`${skippedUnknown} omitida(s) porque Excel no permitió comprobar su origen`);
+    if (failed.length) parts.push(`${failed.length} con error`);
+    setStatus(`Listo: ${parts.join("; ")}. Las fuentes externas no se actualizaron; para usarlas en otra PC, vuelve a crear esos reportes desde una tabla del libro actual.`, failed.length > 0);
   } catch (error) {
     setStatus(error.message || String(error), true);
   }
 }
 
 
-
 </script>
 </body>
 </html>
+
 
 
 
